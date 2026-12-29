@@ -3,7 +3,17 @@
 #include "wifi_manager.h"
 #include "dashboard.h"
 #include "portal_monitor.h"
+#include "portal_security.h"
+
 static bool portal_started = false;
+
+bool ESP32ServicePortal::setAPName(const char* s) { return !portal_started && wifi_set_ap_name(s); }
+bool ESP32ServicePortal::setPassword(const char* s) { return !portal_started && wifi_set_portal_password(s); }
+bool ESP32ServicePortal::setAPTimeout(uint32_t s) { return !portal_started && wifi_set_ap_timeout(s); }
+bool ESP32ServicePortal::setAPShutdownDelay(uint32_t s) { return !portal_started && wifi_set_ap_shutdown_delay(s); }
+bool ESP32ServicePortal::setMaxAttempts(uint8_t n) { return !portal_started && portal_security_set_max_attempts(n); }
+bool ESP32ServicePortal::setLockoutSeconds(uint32_t s) { return !portal_started && portal_security_set_lockout_seconds(s); }
+
 bool ESP32ServicePortal::begin() {
     if (portal_started) return true;
     inicializar_sistema();
@@ -12,7 +22,7 @@ bool ESP32ServicePortal::begin() {
     iniciar_wifi_ap();
     iniciar_dashboard();
     portal_started = true;
-    portal_println("ESP32 Service Portal iniciado");
+    portal_println("ESP32 Service Portal 0.8.0 iniciado");
     return true;
 }
 void ESP32ServicePortal::print(const char* s) { portal_print(s); }

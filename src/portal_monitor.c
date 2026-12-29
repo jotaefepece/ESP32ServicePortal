@@ -14,6 +14,7 @@ static void init_mutex(void) { if (!mutex) mutex = xSemaphoreCreateMutex(); }
 static void append(const char *s) {
     if (!s) return;
     init_mutex();
+    if (!mutex) return;
     size_t n = strlen(s);
     if (n >= CAP) { s += n - CAP + 1; n = CAP - 1; }
     if (xSemaphoreTake(mutex, portMAX_DELAY) != pdTRUE) return;
@@ -30,13 +31,11 @@ void portal_print(const char *s) {
     fflush(stdout);
     append(s);
 }
-void portal_println(const char *s) {
-    portal_print(s ? s : "");
-    portal_print("\n");
-}
+void portal_println(const char *s) { portal_print(s ? s : ""); portal_print("\n"); }
 void portal_monitor_read(char *out, size_t cap) {
     if (!out || !cap) return;
     init_mutex();
+    if (!mutex) { out[0] = 0; return; }
     if (xSemaphoreTake(mutex, portMAX_DELAY) != pdTRUE) { out[0] = 0; return; }
     size_t n = used < cap - 1 ? used : cap - 1;
     memcpy(out, buf + used - n, n);
@@ -45,13 +44,15 @@ void portal_monitor_read(char *out, size_t cap) {
 }
 void portal_monitor_clear(void) {
     init_mutex();
-    if (xSemaphoreTake(mutex, portMAX_DELAY) != pdTRUE) return;
+    if (!mutex || xSemaphoreTake(mutex, portMAX_DELAY) != pdTRUE) return;
     used = 0; buf[0] = 0;
     xSemaphoreGive(mutex);
 }
 void portal_led_enable(int gpio) {
     if (gpio < 0 || gpio >= GPIO_NUM_MAX || !GPIO_IS_VALID_OUTPUT_GPIO(gpio)) return;
-    gpio_config_t c = { .pin_bit_mask = 1ULL << gpio, .mode = GPIO_MODE_OUTPUT };
+    gpio_config_t c = {0};
+    c.pin_bit_mask = 1ULL << gpio;
+    c.mode = GPIO_MODE_OUTPUT;
     if (gpio_config(&c) == ESP_OK) { led = gpio; portal_led_update(); }
 }
 void portal_led_disable(void) {

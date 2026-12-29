@@ -4,59 +4,20 @@
 #include "esp_netif.h"
 #include "esp_event.h"
 #include "nvs_flash.h"
-
-#define TAG "TFM_SISTEMA"
-void inicializar_sistema(void)
-{
-    ESP_LOGI(TAG, "Inicializando sistema...");
-
-    ESP_ERROR_CHECK(
-        esp_netif_init());
-
-    ESP_LOGI(
-        TAG,
-        "Sistema de red inicializado.");
-
-    esp_err_t event_err = esp_event_loop_create_default();
-    if (event_err != ESP_OK && event_err != ESP_ERR_INVALID_STATE) ESP_ERROR_CHECK(event_err);
-
-    ESP_LOGI(
-        TAG,
-        "Sistema de eventos inicializado.");
-
-    ESP_LOGI(
-        TAG,
-        "Inicializacion del sistema completada.");
+#define TAG "PORTAL_SYS"
+void inicializar_sistema(void) {
+    ESP_ERROR_CHECK(esp_netif_init());
+    esp_err_t e = esp_event_loop_create_default();
+    if (e != ESP_OK && e != ESP_ERR_INVALID_STATE) ESP_ERROR_CHECK(e);
+    ESP_LOGI(TAG, "Sistema de red y eventos inicializado");
 }
-
-
-/*
- * ==================================================
- * LED RGB
- * ==================================================
- */
-
 void inicializar_led(void) {}
 void apagar_led(void) {}
-
-void inicializar_nvs(void)
-{
-    esp_err_t ret =
-        nvs_flash_init();
-
-    if (ret == ESP_ERR_NVS_NO_FREE_PAGES ||
-        ret == ESP_ERR_NVS_NEW_VERSION_FOUND){
-
-        ESP_ERROR_CHECK(
-            nvs_flash_erase());
-
-        ret =
-            nvs_flash_init();
+void inicializar_nvs(void) {
+    esp_err_t e = nvs_flash_init();
+    if (e == ESP_ERR_NVS_NO_FREE_PAGES || e == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+        ESP_ERROR_CHECK(nvs_flash_erase());
+        e = nvs_flash_init();
     }
-
-    ESP_ERROR_CHECK(ret);
-
-    ESP_LOGI(
-        TAG,
-        "NVS inicializado.");
+    ESP_ERROR_CHECK(e);
 }

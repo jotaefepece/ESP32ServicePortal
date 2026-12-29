@@ -1,85 +1,151 @@
 # ESP32ServicePortal
 
-Wi-Fi provisioning, automatic connection management, and web dashboard library for ESP32, based on ESP-IDF.
+Biblioteca para **Arduino IDE** que permite configurar, administrar y 
+recuperar la conexión Wi-Fi de un ESP32 desde un navegador, sin depender del puerto serie.
 
-ESP32ServicePortal allows users to configure, monitor, and recover Wi-Fi connections through a web browser, without requiring serial commands.
+**Versión 0.8.0**
 
-## How it works
+## Funcionamiento
 
-1. On startup, the ESP32 activates an access point (AP), providing access to the configuration dashboard.
-2. The user can scan available Wi-Fi networks, select one, and enter its credentials.
-3. The credentials are saved in non-volatile storage (NVS), allowing the device to reconnect after a restart or power loss.
-4. Once the station (STA) connection is established, the configuration AP is automatically disabled after a short delay.
-5. If the Wi-Fi connection is lost, the library attempts to reconnect and restores the AP when necessary, allowing the user to recover or change the configuration.
+1. Al encender, el ESP32 activa temporalmente un punto de acceso (AP).
+2. Desde un navegador se pueden buscar y configurar redes Wi-Fi.
+3. Las credenciales se guardan en memoria NVS y permanecen después de reiniciar.
+4. Al establecer conexión Wi-Fi (STA), el AP se desactiva automáticamente.
+5. Si se pierde la conexión, el ESP32 continúa intentando recuperarla.
+6. El portal y su monitor permanecen accesibles desde la IP del ESP32 en la red local.
 
-Previously saved credentials are reused automatically, avoiding repeated configuration after each restart.
+El AP también se desactiva al alcanzar su tiempo máximo, aunque no se haya configurado una red. 
+Puede volver a habilitarse desde el portal autenticado o mediante un reinicio de tarjeta, según el estado de conexión.
 
-## Features
+## Instalación
 
-- Wi-Fi configuration through a web browser.
-- Automatic AP/STA management.
-- Persistent Wi-Fi credentials using NVS.
-- Automatic reconnection and configuration mode recovery.
-- Wi-Fi network scanning and switching.
-- Web dashboard for device status and log monitoring.
-- Operation without serial commands.
+**Desde Arduino Library Manager:**
 
-## Compatibility
+1. Abrir Arduino IDE.
+2. Seleccionar **Programa → Incluir Librería → Administrar bibliotecas**.
+3. Buscar `ESP32ServicePortal`.
+4. Instalar la versión disponible.
 
-Tested successfully with:
+**Instalación manual:** descargar el ZIP desde [GitHub](https://github.com/jotaefepece/ESP32ServicePortal/releases) y utilizar **Añadir biblioteca .ZIP**.
+
+Evitar mantener dos versiones de la biblioteca instaladas simultáneamente.
+
+## Ejemplo básico
+
+```cpp
+#include <ESP32ServicePortal.h>
+
+ESP32ServicePortal portal;
+
+void setup() {
+  Serial.begin(115200);
+
+  portal.begin();
+}
+
+void loop() {
+}
+```
+
+Con este código, el ESP32 inicia automáticamente la gestión Wi-Fi y el portal web.
+
+## Acceso predeterminado
+
+| Parámetro | Valor |
+|---|---|
+| Nombre del AP | `ESP32-Service-Portal` |
+| Contraseña | `esp32service` |
+| Dirección del portal | `http://192.168.4.1` |
+| Tiempo máximo del AP | 120 segundos |
+| Apagado tras conectar STA | 30 segundos |
+
+**La misma contraseña permite conectarse al AP e ingresar al portal web.** No se requiere nombre de usuario.
+
+## Configuración opcional
+
+Los parámetros pueden modificarse antes de iniciar el servicio:
+
+```cpp
+void setup() {
+  Serial.begin(115200);
+
+  portal.setAPName("ESP32-Aula01");    // Nombre del AP
+  portal.setPassword("MiClave2026");   // Contraseña del AP y portal
+  portal.setAPTimeout(120);            // Duración máxima del AP, en segundos
+  portal.setAPShutdownDelay(30);       // Espera para apagar AP tras conectar STA
+  portal.setMaxAttempts(5);            // Intentos fallidos permitidos
+  portal.setLockoutSeconds(60);        // Duración del bloqueo, en segundos, tras ingresos fallidos.
+
+  portal.begin();
+}
+```
+
+Todos los parámetros son opcionales. Si no se definen, se utilizan los valores predeterminados.
+
+## Ejemplos incluidos
+
+| Ejemplo | Descripción |
+|---|---|
+| `PortalBasico` | Inicialización sencilla del servicio Wi-Fi. |
+| `PortalFunciones` | Funciones disponibles y parámetros configurables. |
+| `PortalAula` | Identificación individual mediante MAC y nombre AP. |
+| `BorrarWiFiGuardada` | Elimina las credenciales Wi-Fi almacenadas por la biblioteca. |
+| `BorrarNVSCompleta` | Borra toda la partición NVS, incluidos los datos de otras aplicaciones. |
+
+Los ejemplos están disponibles en **Archivo → Ejemplos → ESP32ServicePortal**.
+
+## Funciones disponibles
+
+**Gestión y configuración:**
+
+- `begin()`
+- `connected()`
+- `ip()`
+- `ssid()`
+- `setAPName()`
+- `setPassword()`
+- `setAPTimeout()`
+- `setAPShutdownDelay()`
+- `setMaxAttempts()`
+- `setLockoutSeconds()`
+
+**Monitor y LED:**
+
+- `print()`
+- `println()`
+- `clearMonitor()`
+- `enableLED()`
+- `disableLED()`
+- `refreshLED()`
+
+## Seguridad
+
+- Acceso al portal mediante una única contraseña y sesión temporal.
+- Bloqueo temporal después de varios intentos fallidos.
+- Protección de las operaciones de configuración.
+- Apagado automático del AP y reconexión STA independiente.
+- Almacenamiento persistente de credenciales mediante NVS.
+
+**Importante:** el portal utiliza HTTP, sin cifrado de transporte. 
+Se recomienda utilizarlo en redes locales confiables y cambiar la contraseña predeterminada. 
+El cifrado de NVS depende de la configuración del dispositivo.
+
+## Compatibilidad
+
+Biblioteca desarrollada para ESP32 utilizando componentes de ESP-IDF.
+
+Placas utilizadas en las pruebas:
 
 - ESP32-WROVER
+- ESP32-S2
 - ESP32-S3
 
-Development and testing environment: Arduino IDE 1.8.19.
-
-## Installation
-
-### Arduino Library Manager (recommended)
-
-1. Open Arduino IDE.
-2. Go to **Sketch → Include Library → Manage Libraries**.
-3. Search for `ESP32ServicePortal`.
-4. Select the library and click **Install**.
-
-### Manual installation
-
-1. Download the library ZIP from [GitHub](https://github.com/jotaefepece/ESP32ServicePortal/releases).
-2. Open Arduino IDE.
-3. Select **Sketch → Include Library → Add .ZIP Library**.
-4. Select the downloaded ZIP.
-
-## Examples
-
-Two examples are included:
-
-- **PortalBasico:** Basic library initialization and periodic messages.
-- **PortalFunciones:** Demonstrates the library's public functions.
-
-Access them through **File → Examples → ESP32ServicePortal**.
-
-## Default access
-
-When the configuration AP is active:
-
-- **Wi-Fi SSID:** `ESP32-Service-Portal`
-- **Wi-Fi password:** `esp32service`
-- **Dashboard:** `http://192.168.4.1`
-
-Connect to the ESP32 access point and open the dashboard in a web browser to configure the Wi-Fi connection.
-
-## Project background
-
-ESP32ServicePortal originated from an ESP32-S3 firmware project developed using ESP-IDF as part of a Master's Final Project.
-
-The Wi-Fi management, persistent storage, and web server components were adapted into an independent Arduino library, making these capabilities reusable in other ESP32 projects.
-
-## Source code
+## Código fuente
 
 https://github.com/jotaefepece/ESP32ServicePortal
 
-## License
+## Licencia
 
 MIT License.
 
-Copyright (c) 2026 Jose Poblete Cabezas.
+Copyright (c) 2026 José Poblete Cabezas.
